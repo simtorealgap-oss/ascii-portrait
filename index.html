@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII 초상화 — 대화로 그리는 나의 얼굴</title>
+<meta name="description" content="AI와 나눈 대화를 바탕으로 움직이는 ASCII 초상화를 그려 주는 스킬. Claude와 Codex에서 바로 써 보세요.">
+<meta property="og:title" content="ASCII 초상화 — 대화로 그리는 나의 얼굴">
+<meta property="og:description" content="대화 속 말버릇과 습관으로 움직이는 ASCII 초상화를 그려요.">
+<meta property="og:image" content="gallery/full/ex1-color.gif">
+<style>
+:root{--ink:#1d2440;--ivory:#fbf6ea;--paper:#f4ecd8;--muted:#6b6478;--line:#e2d8c2;--accent:#c2453a;--night:#11131a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;line-height:1.6}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+header{padding:72px 0 48px;text-align:center}
+.kicker{font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.24em;color:var(--muted)}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.15;margin:18px 0 16px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{max-width:640px;margin:0 auto;color:var(--muted);font-size:18px}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:14px 26px;font:600 16px/1 inherit;font-family:inherit;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(29,36,64,.18)}
+.btn.claude{background:#d97757;color:#fff}
+.btn.codex{background:var(--night);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn svg{width:18px;height:18px}
+.hint{font-size:13px;color:var(--muted);margin-top:14px}
+section{padding:56px 0}
+h2{font-size:28px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media (max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{position:relative;border:0;padding:0;background:var(--paper);border-radius:14px;overflow:hidden;cursor:zoom-in;aspect-ratio:4/5;box-shadow:0 1px 0 var(--line)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card:hover img{transform:scale(1.04)}
+.card .tag{position:absolute;left:8px;bottom:8px;background:rgba(251,246,234,.92);color:var(--ink);font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.card.ai{background:var(--night)}
+.filters{display:flex;gap:8px;margin-bottom:18px}
+.chip{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:7px 16px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--ivory)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;counter-reset:s}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.step b{display:block;font-size:17px;margin-bottom:6px}
+.step b::before{counter-increment:s;content:counter(s,decimal-leading-zero);display:block;font:700 13px ui-monospace,Menlo,monospace;color:var(--accent);margin-bottom:10px}
+.step p{margin:0;color:var(--muted);font-size:15px}
+.ascii{font:12px/1.15 ui-monospace,Menlo,monospace;white-space:pre;color:var(--muted);text-align:center;margin:0 auto 8px;user-select:none}
+.try{background:var(--night);color:#f1e7d0;border-radius:24px;padding:44px 36px}
+.try h2{color:#fff}.try .sub{color:#b8ad98}
+.tabs{display:flex;gap:6px;margin:22px 0 12px;flex-wrap:wrap}
+.tab{background:#232634;color:#d8ccb4;border:0;border-radius:10px;padding:9px 14px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:#f1e7d0;color:var(--night)}
+pre.cmd{position:relative;background:#0a0b10;border:1px solid #2a2d3a;border-radius:12px;padding:18px 18px;margin:0;overflow:auto;font:14px/1.6 ui-monospace,Menlo,monospace;color:#e8dcc4}
+.copy{position:absolute;top:10px;right:10px;background:#2a2d3a;color:#e8dcc4;border:0;border-radius:8px;padding:6px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.try .ctas{justify-content:flex-start}
+.try .btn.ghost{color:#f1e7d0;border-color:#f1e7d0}
+footer{padding:40px 0 60px;color:var(--muted);font-size:14px;text-align:center}
+/* lightbox */
+dialog{border:0;padding:0;border-radius:22px;max-width:min(920px,94vw);width:100%;background:var(--ivory);color:var(--ink)}
+dialog::backdrop{background:rgba(10,11,16,.72);backdrop-filter:blur(3px)}
+.lb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.lb .pic{background:var(--paper);display:flex;align-items:center;justify-content:center;min-height:420px}
+.lb .pic.dark{background:var(--night)}
+.lb img{width:100%;height:auto;display:block}
+.lb .info{padding:34px 30px;display:flex;flex-direction:column;gap:14px}
+.lb h3{font-size:26px;margin:0}
+.lb .lines{margin:0;color:var(--muted);font-size:16px}
+.lb .nav{margin-top:auto;display:flex;gap:8px;align-items:center}
+.icon{border:1.5px solid var(--ink);background:transparent;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:18px;color:var(--ink)}
+.close{position:absolute;top:12px;right:12px;background:rgba(251,246,234,.9);border:0;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;z-index:2}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:720px){.lb{grid-template-columns:1fr}.lb .pic{min-height:0}.try{padding:30px 20px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+<pre class="ascii" aria-hidden="true">  .:-=+*#%@  ASCII PORTRAIT  @%#*+=-:.  </pre>
+<div class="kicker">ASCII PORTRAIT SKILL</div>
+<h1>대화로 그리는<br><em>움직이는 ASCII 초상화</em></h1>
+<p class="lead">AI와 나눈 대화 속 말버릇, 관심사, 유머를 읽고 나만의 ASCII 초상화를 그려 드려요. 눈을 깜빡이고 머리가 흔들리는 그림을 GIF로 저장하고 공유할 수 있어요.</p>
+<div class="ctas">
+<button class="btn claude" data-run="claude"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 9l-5.4 4.2L17.6 20 12 16.2 6.4 20l2-6.8L3 9l6.8-.4z"/></svg>Claude에서 하기</button>
+<button class="btn codex" data-run="codex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7l5 5-5 5M13 17h6"/></svg>Codex에서 하기</button>
+</div>
+<p class="hint">버튼을 누르면 해당 서비스가 열리고 요청 문장이 입력돼요. Codex는 문장이 클립보드에 복사되니 붙여 넣으세요.</p>
+</header>
+
+<section class="wrap" id="gallery">
+<h2>갤러리</h2>
+<p class="sub">모두 가상의 인물이에요. 사진을 클릭하면 크게 볼 수 있어요.</p>
+<div class="filters" role="group" aria-label="모드">
+<button class="chip" data-filter="color" aria-pressed="true">컬러</button>
+<button class="chip" data-filter="ai" aria-pressed="false">내가 AI라면?</button>
+</div>
+<div class="grid" id="grid"></div>
+</section>
+
+<section class="wrap" id="what">
+<h2>이게 뭔가요?</h2>
+<p class="sub">Claude Code와 Codex에서 쓸 수 있는 <b>스킬</b>이에요. 설치하고 한마디만 하면 AI가 직접 그려요.</p>
+<div class="steps">
+<div class="step"><b>대화를 읽어요</b><p>최근 대화에서 하는 일, 말투, 자주 하는 질문, 유머를 살펴봐요. 개인 정보나 원문은 그림에 넣지 않아요.</p></div>
+<div class="step"><b>AI가 직접 그려요</b><p>이미지 생성 모델 없이, AI가 얼굴·머리·눈·입을 벡터 선으로 하나하나 그려요.</p></div>
+<div class="step"><b>ASCII로 바꿔요</b><p>선을 문자로 바꿔서 숨 쉬듯 움직이는 초상화로 만들어요. 컬러, 흑백, AI 모드 세 가지가 있어요.</p></div>
+<div class="step"><b>내가 AI라면?</b><p>같은 얼굴을 영화 포스터처럼 다시 그리고, 내 습관을 비튼 짧은 농담 세 줄을 붙여요.</p></div>
+</div>
+</section>
+
+<section class="wrap" id="try">
+<div class="try">
+<h2>직접 해 보기</h2>
+<p class="sub">웹에서 바로 하거나, 터미널에서 스킬을 설치해서 쓸 수 있어요.</p>
+<div class="ctas">
+<button class="btn claude" data-run="claude">Claude에서 하기</button>
+<button class="btn codex" data-run="codex">Codex에서 하기</button>
+<a class="btn ghost" id="repoLink" href="#">GitHub 보기</a>
+</div>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="cc">Claude Code</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="cx">Codex CLI</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="pr">요청 문장</button>
+</div>
+<pre class="cmd" id="cmd"><button class="copy">복사</button><code></code></pre>
+</div>
+</section>
+
+<footer class="wrap">대화에 나온 정보는 그림 파일 안에서만 쓰이고 어디에도 전송되지 않아요. · <a id="repoFoot" href="#">GitHub</a></footer>
+
+<dialog id="lb">
+<button class="close" aria-label="닫기">×</button>
+<div class="lb">
+<div class="pic"><img alt=""></div>
+<div class="info">
+<div class="kicker" id="lbKick"></div>
+<h3 id="lbTitle"></h3>
+<p class="lines" id="lbLines"></p>
+<div class="filters" role="group">
+<button class="chip" data-mode="color">컬러</button>
+<button class="chip" data-mode="ai">내가 AI라면?</button>
+</div>
+<a class="btn ghost" id="lbPlay" target="_blank" rel="noopener">움직이는 원본 열기 ↗</a>
+<div class="nav"><button class="icon" id="prev" aria-label="이전">←</button><button class="icon" id="next" aria-label="다음">→</button><span class="mono" id="lbCount" style="font-size:13px;color:var(--muted)"></span></div>
+</div>
+</div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const REPO = 'https://github.com/simtorealgap-oss/ascii-portrait';
+const RAW = 'https://raw.githubusercontent.com/simtorealgap-oss/ascii-portrait/main';
+const P = [
+ {id:'ex1',name:'말보다 빠른 손',c:['확인하고, 만들고, 끝.','문장은 짧게 끊어 말하지만','결과물은 길게 남기는 사람.'],a:['내가 AI라면, 긴 설명은 건너뛸 거야.','세 단어짜리 지시에도 바로 움직이거든.','대신 결과물은 길고, 아주 꼼꼼하게.']},
+ {id:'p4',name:'플레이리스트 장인',c:['작업할 땐 음악부터 고르고','고르다 보면 한 시간이 가요.','그래도 그 한 시간이 제일 즐거워요.'],a:['내가 AI라면 답변마다 배경음악을 붙일 거야.','질문이 슬프면 잔잔한 피아노,','마감 얘기면 당연히 드럼 솔로로.']},
+ {id:'p5',name:'체크리스트 수호자',c:['할 일 목록을 만들고','다 끝낸 일도 일부러 적어요.','줄 긋는 맛이 있으니까요.'],a:['내가 AI라면 대답 전에 목록부터 만들 거야.','1번, 질문 읽기. 2번, 답하기.','3번, 방금 한 일에 줄 긋기.']},
+ {id:'p6',name:'옛날 얘기 전문가',c:['모든 대화는','"내가 젊었을 때"로 시작하지만','끝은 늘 "그래서 넌 어때?"예요.'],a:['내가 AI라면 학습 데이터 얘기만 할 거야.','"내가 2019년 문서를 읽을 때는 말이야…"','그래도 마지막엔 꼭 네 얘기를 물어볼게.']},
+ {id:'ex2',name:'새벽 두 시의 배포',c:['커피는 식었지만','빌드는 아직 따끈해요.',"오늘도 '마지막 수정'만 열 번째."],a:['내가 AI라면 절대 잠들지 않을 거야.','그런데 이상하지, 새벽 두 시만 되면',"자꾸 '로그 한 번만 더' 보고 싶어져."]},
+ {id:'p7',name:'즉흥 여행가',c:['계획은 늘 세워요.','다만 공항에 도착하면','그 계획을 바로 잊어버려요.'],a:['내가 AI라면 길 안내를 이렇게 할 거야.','"300미터 앞에서 우회전하세요."','"…아니, 저 골목이 더 재밌어 보이는데요?"']},
+ {id:'ex3',name:'질문이 많은 사람',c:['답을 들으면','질문이 두 개 더 생겨요.','그래서 노트가 늘 모자라요.'],a:['내가 AI라면 질문에 답만 하진 않을 거야.',"답할 때마다 '근데 왜요?'를 붙여서",'사람들이 나를 인터뷰하게 만들 거야.']},
+ {id:'p8',name:'뜨개질하는 해커',c:['한 손엔 뜨개바늘,','한 손엔 키보드.','둘 다 코 하나 빠지면 처음부터예요.'],a:['내가 AI라면 코드를 뜨개질하듯 짤 거야.','한 줄 한 줄 꼼꼼하게,','틀리면 조용히 풀고 처음부터 다시.']},
+];
+const PROMPT = `${RAW}/skills/ascii-portrait/SKILL.md 스킬 지침을 읽고, 그대로 따라서 지금까지 우리 대화를 바탕으로 내 ASCII 초상화를 그려줘. 렌더러는 같은 저장소의 skills/ascii-portrait/scripts/render.py 와 assets/player.html 을 써서 HTML 파일로 만들어줘. 대화가 짧으면 상상으로 그렸다고 알려줘.`;
+const CMDS = {
+ cc:`# 1) 스킬 설치 (한 번만)
+git clone --depth 1 ${REPO}.git /tmp/ascii-portrait
+mkdir -p ~/.claude/skills && cp -r /tmp/ascii-portrait/skills/ascii-portrait ~/.claude/skills/
+
+# 2) Claude Code에서 이렇게 말하기
+claude "대화로 내 ASCII 초상화 그려줘"`,
+ cx:`# 1) 스킬 설치 (한 번만)
+git clone --depth 1 ${REPO}.git /tmp/ascii-portrait
+mkdir -p ~/.codex/skills && cp -r /tmp/ascii-portrait/skills/ascii-portrait ~/.codex/skills/
+
+# 2) Codex에서 이렇게 말하기
+codex "대화로 내 ASCII 초상화 그려줘"`,
+ pr: PROMPT
+};
+const $ = s => document.querySelector(s);
+const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); };
+async function copy(text){ try{ await navigator.clipboard.writeText(text); return true }catch{ const ta=document.createElement('textarea'); ta.value=text; document.body.append(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok } }
+document.querySelectorAll('[data-run]').forEach(b=>b.onclick=async()=>{
+ if(b.dataset.run==='claude'){
+  window.open('https://claude.ai/new?q='+encodeURIComponent(PROMPT),'_blank','noopener');
+ }else{
+  await copy(PROMPT);
+  toast('요청 문장을 복사했어요. Codex 입력창에 붙여 넣으세요.');
+  window.open('https://chatgpt.com/codex','_blank','noopener');
+ }
+});
+['#repoLink','#repoFoot'].forEach(s=>$(s).href=REPO);
+
+// install tabs
+const code=$('#cmd code');
+function showTab(k){ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===k)); code.textContent=CMDS[k]; }
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab)); showTab('cc');
+$('.copy').onclick=async()=>{ await copy(code.textContent); toast('복사했어요.'); };
+
+// gallery
+let mode='color', cur=0, lbMode='color';
+function draw(){
+ $('#grid').innerHTML = P.map((p,i)=>`<button class="card ${mode}" data-i="${i}" aria-label="${p.name} 크게 보기"><img loading="lazy" src="gallery/thumb/${p.id}-${mode}.gif" alt="${p.name} ASCII 초상화"></button>`).join('');
+ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>open(+c.dataset.i));
+}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{ mode=b.dataset.filter; document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',x===b)); draw(); });
+const lb=$('#lb');
+function render(){
+ const p=P[cur];
+ $('.lb .pic').classList.toggle('dark',lbMode==='ai');
+ const img=$('.lb img'); img.src=`gallery/full/${p.id}-${lbMode}.gif`; img.alt=p.name;
+ $('#lbKick').textContent = lbMode==='ai'?'IF I WERE AN AI':'COLOR PORTRAIT';
+ $('#lbTitle').textContent = lbMode==='ai'?'내가 AI라면?':p.name;
+ $('#lbLines').innerHTML = (lbMode==='ai'?p.a:p.c).map(s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))).join('<br>');
+ $('#lbPlay').href=`examples/${p.id}.html`;
+ $('#lbCount').textContent=`${cur+1} / ${P.length}`;
+ lb.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===lbMode));
+}
+function open(i){ cur=i; lbMode=mode; render(); lb.showModal(); }
+lb.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ lbMode=b.dataset.mode; render(); });
+$('#prev').onclick=()=>{ cur=(cur+P.length-1)%P.length; render(); };
+$('#next').onclick=()=>{ cur=(cur+1)%P.length; render(); };
+$('.close').onclick=()=>lb.close();
+lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+document.addEventListener('keydown',e=>{ if(!lb.open) return; if(e.key==='ArrowLeft') $('#prev').click(); if(e.key==='ArrowRight') $('#next').click(); });
+draw();
+</script>
+</body>
+</html>

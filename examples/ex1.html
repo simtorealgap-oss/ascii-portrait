@@ -1,0 +1,232 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My ASCII Portrait</title><style>
+*{box-sizing:border-box}body{margin:0;text-align:center;font:14px system-ui;color:#251e39;background:#fff9ef;padding:16px}body.ai{color:#ffe9cc;background:#10121a}body.mono{color:black;background:white}small{font:bold 12px monospace;letter-spacing:.18em}button{font:inherit;background:transparent;color:inherit;border:1px solid #928b9680;padding:9px 14px;margin:3px;border-radius:22px;cursor:pointer}button.primary,button[aria-pressed=true]{color:white;background:#242441}.ai button.primary,.ai button[aria-pressed=true]{background:#ffcb91;color:#15131d}button:disabled{opacity:.55;cursor:wait}canvas{display:block}h1{font-size:23px;margin:0 auto 8px}p,output{white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}output{display:block;margin:9px auto;max-width:420px}nav{margin-top:10px}p{margin:0 auto 14px}#offline{max-width:440px;margin:26px auto}
+html,body{width:100%;min-width:0}
+body{--size:min(780px,98vw,76svh);padding:0 0 16px;min-height:100svh}
+main{width:100%;text-align:center}
+small{display:block;padding-top:max(14px,calc((100svh - var(--size))/2 - 80px));line-height:16px}
+nav{display:flex;align-items:center;justify-content:center;height:52px;margin:6px auto}
+canvas{width:var(--size);margin:0 auto 8px;aspect-ratio:1;height:auto}
+p{word-break:keep-all;text-wrap:balance;padding-inline:12px}
+button{max-width:100%}.ai p{color:#f2dbc2}.ai h1{letter-spacing:-.04em}
+output:empty{display:none}
+@media(max-width:600px){body{--size:min(100vw,74svh)}small{padding-top:max(12px,calc((100svh - var(--size))/2 - 80px))}canvas{margin-bottom:14px}}
+@media(max-height:650px){body{--size:min(100vw,max(300px,100svh - 164px))}}
+</style><small>MY ASCII PORTRAIT</small>
+<main hidden><nav><button data-mode="color"></button><button data-mode="mono"></button><button data-mode="ai"></button></nav>
+<canvas width="1200" height="1200"></canvas><h1 dir="auto"></h1><p dir="auto"></p>
+<button id="shareGif"></button><button id="textSave">TXT ↓</button></main>
+<output id="shareStatus" role="status"></output><div id="offline" hidden></div>
+<script>const el=id=>document.getElementById(id),cv=document.querySelector('canvas'),source=document.createElement('canvas'),min=Math.min
+source.width=672;source.height=504
+const g=source.getContext('2d',{willReadFrequently:true})
+const loc=navigator.language,lang={value:loc.startsWith('zh')?(/TW|HK|MO|Hant/.test(loc)?'zh-Hant':'zh-Hans'):['ko','ja'].includes(loc.slice(0,2))?loc.slice(0,2):'en'}
+let ctx=cv.getContext('2d'),mode=0,mono=false,ink='#242441',portrait,frame='',layers=[],time=0,last=0,playing=true,connected=false
+const labels={
+ ko:['다시 그려줘','일시 정지','재생','이 대화의 AI에 새 그림을 요청했습니다. 대화창에서 확인하세요.','대화창에서 “이 대화로 내 ASCII 초상화를 새로 그려줘”라고 요청하세요.','연결 전입니다. 이 페이지는 ChatGPT 또는 Claude 대화 안에서 초상화 도구를 연결해야 작동합니다.'],
+ en:['Redraw','Pause','Play','New drawing requested. Check the conversation.','Ask the AI in this chat to draw a new ASCII portrait.','Connect this portrait tool inside ChatGPT or Claude to start.'],
+ ja:['描き直す','一時停止','再生','会話で依頼を確認してください。','会話で新しい似顔絵を依頼してください。','ChatGPTかClaudeでこのツールを接続してください。'],
+ 'zh-Hans':['重新绘制','暂停','播放','已请求重绘，请查看对话。','请在对话中要求重新绘制。','请先在 ChatGPT 或 Claude 中连接此工具。'],
+ 'zh-Hant':['重新繪製','暫停','播放','已請求重繪，請查看對話。','請在對話中要求重新繪製。','請先在 ChatGPT 或 Claude 中連接此工具。']
+}[lang.value]
+const ui={
+ ko:['컬러','흑백','AI 모드','SNS용 복사','GIF 공유','이미지를 복사했어요. SNS 작성란에 붙여 넣으세요.','복사가 지원되지 않아 PNG로 저장했어요.','GIF로 저장했어요.','공유를 취소했어요.','','','','','','','GIF 생성 중','공유할 수 없어요. 다시 시도해 주세요.'],
+ en:['Color','Mono','AI Mode','Copy image','Share GIF','Copied. Paste into your post.','Copy unavailable. PNG saved.','GIF saved.','Sharing canceled.','','','','','','','Making GIF','Unable to share. Please try again.'],
+ ja:['カラー','白黒','AIモード','画像コピー','GIF共有','コピーしました。投稿欄に貼り付けてください。','PNGを保存しました。','GIFを保存しました。','共有をキャンセルしました。','','','','','','','GIF作成中','もう一度お試しください。'],
+ 'zh-Hans':['彩色','黑白','AI 模式','复制图片','分享 GIF','已复制，可粘贴到发帖框。','已保存 PNG。','已保存 GIF。','已取消分享。','','','','','','','正在制作 GIF','请重试。'],
+ 'zh-Hant':['彩色','黑白','AI 模式','複製圖片','分享 GIF','已複製，可貼到貼文中。','已儲存 PNG。','已儲存 GIF。','已取消分享。','','','','','','','正在製作 GIF','請重試。']
+}
+const msg=i=>ui[lang.value][i]
+const note=el('shareStatus')
+const png=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error()),'image/png'))
+function download(blob,filename){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+// GIF89a with a 256-entry palette and a per-frame LZW dictionary.
+function gifStream(width,height){
+ const parts=[],bytes=(...a)=>parts.push(Uint8Array.from(a)),str=s=>bytes(...Array.from(s,x=>x.charCodeAt(0)))
+ str('GIF89a');bytes(width,width>>8,height,height>>8,247,0,0)
+ const palette=[],index=new Int16Array(32768).fill(-1)
+ const bg=mode===2?[16,18,26]:mono?[255,255,255]:[255,249,238]
+ const scratch=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+ const paints=mode===2?['#ffedcf','#deb690','#836853','#b6dbe3']:mono?['#181818']:[...new Set([ink,...portrait.layers.map(l=>l.color)])].slice(0,20)
+ for(const paint of paints){
+ scratch.fillStyle=paint;scratch.fillRect(0,0,1,1)
+ const rgb=scratch.getImageData(0,0,1,1).data
+ const steps=Math.floor(256/paints.length)
+ for(let j=0;j<steps;j++)palette.push(bg.map((x,i)=>Math.round(x+(rgb[i]-x)*j/(steps-1))))
+ }
+ while(palette.length<256)palette.push(bg)
+ bytes(...palette.flat());bytes(33,255,11);str('NETSCAPE2.0');bytes(3,1,0,0,0)
+ const dict=new Int32Array(4096*256)
+ function add(canvas){
+ const pix=canvas.getContext('2d').getImageData(0,0,width,height).data
+ bytes(33,249,4,4,10,0,0,0,44,0,0,0,0,width,width>>8,height,height>>8,0,8)
+ const arr=new Uint8Array(width*height*2+512)
+ let size=9,next=258,buffer=0,bits=0,len=0,prefix=-1
+ function emit(v){
+ buffer|=v<<bits;bits+=size
+ while(bits>=8){arr[len++]=buffer&255;buffer>>>=8;bits-=8}
+ }
+ dict.fill(0);emit(256)
+ for(let i=0;i<pix.length;i+=4){
+ const r=pix[i],g=pix[i+1],b=pix[i+2],key=((r>>3)<<10)|((g>>3)<<5)|(b>>3)
+ let p=index[key]
+ if(p<0){
+ let best=Infinity
+ for(let j=0;j<256;j++){
+ const c=palette[j],delta=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2
+ if(delta<best){p=j;best=delta}
+ }
+ index[key]=p
+ }
+ if(prefix<0){prefix=p;continue}
+ const slot=(prefix<<8)|p
+ if(dict[slot]){prefix=dict[slot];continue}
+ emit(prefix)
+ if(next<4096){if(next===1<<size)size++;dict[slot]=next++}
+ else{emit(256);dict.fill(0);size=9;next=258}
+ prefix=p
+ }
+ emit(prefix);if(next===1<<size&&size<12)size++;emit(257)
+ if(bits)arr[len++]=buffer
+ for(let i=0;i<len;i+=255){const part=arr.slice(i,min(len,i+255));bytes(part.length);parts.push(part)}
+ bytes(0)
+ }
+ return {add,end(){bytes(59);return new File(parts,'ascii-portrait.gif',{type:'image/gif'})}}
+}
+async function animatedCard(){
+ const stream=gifStream(560,700),off=document.createElement('canvas')
+ off.width=cv.width;off.height=cv.height
+ const pen=off.getContext('2d'),screen=ctx
+ for(let i=0;i<80;i++){
+ const oldFrame=frame
+ try{ctx=pen;renderAt(i/10);stream.add(card(560,true,off))}
+ finally{ctx=screen;frame=oldFrame}
+ if(i%4===0){note.textContent=msg(15)+' '+Math.round((i+1)*1.25)+'%';await new Promise(resolve=>setTimeout(resolve,0))}
+ }
+ return stream.end()
+}
+el('shareGif').onclick=async()=>{
+ if(!portrait)return;const controls=[...document.querySelectorAll('button,select')].filter(e=>!e.disabled)
+ controls.forEach(b=>b.disabled=true)
+ let file
+ try{
+ file=await animatedCard()
+ const data={files:[file]}
+ if(navigator.canShare?.(data)&&navigator.share){await navigator.share(data);note.textContent=''}
+ else{download(file,file.name);note.textContent=msg(7)}
+ }catch(e){
+ if(e.name==='AbortError')note.textContent=msg(8)
+ else if(file){download(file,file.name);note.textContent=msg(7)}
+ else{note.textContent=msg(16);console.error(e)}
+ }finally{controls.forEach(b=>b.disabled=false)}
+}
+
+
+const buttons=[...document.querySelectorAll('[data-mode]')]
+el('shareGif').textContent=msg(4)
+el('textSave').onclick=()=>download(new Blob([frame],{type:'text/plain'}),'portrait.txt')
+function renderAt(t){
+ const ai=mode===2,cols=ai?144:112,rows=ai?108:84,dxCell=1200/cols,dyCell=1200/rows
+ const a=t*Math.PI/4,blink=1-.96*Math.exp(-((t-1.55)**2)/.012)-.96*Math.exp(-((t-5.6)**2)/.014)
+ g.clearRect(0,0,source.width,source.height)
+ for(const l of layers){
+ g.save();g.scale(source.width/300,source.height/300)
+ if(l.motion!=='body'){
+ g.translate(150,173+3*Math.sin(a*portrait.tempo));g.rotate(.01745*portrait.tilt+.044*Math.sin(a));if(ai){g.scale(1-.024*Math.sin(a)**2,1);g.translate(3*Math.sin(a),0)}g.translate(-150,-173)
+ }
+ if(l.motion==='eyes'||l.motion==='mouth'){
+ g.translate(l.x,l.y)
+ if(l.motion==='eyes')g.scale(1,blink)
+ else g.scale(1+.08*Math.cos(a*2),1+.19*Math.sin(a*2))
+ g.translate(-l.x,-l.y)
+ }
+ if(l.motion==='hair')g.translate(1.7*Math.sin(3*a),0)
+ g.lineJoin=g.lineCap='round';g.strokeStyle=g.fillStyle=l.color
+ if(l.stroke){g.lineWidth=l.stroke;g.stroke(l.path)}else g.fill(l.path)
+ g.restore()
+ }
+ const data=g.getImageData(0,0,source.width,source.height).data
+ ctx.clearRect(0,0,1200,1200);ctx.font=ai?'bold 13px Menlo,monospace':'bold 17px Menlo,monospace';frame=''
+ const ramp=ai?' .,:;~+ilxX%8#MW@':' .,:;+ilxX#%M@'
+ for(let y=0;y<rows;y++){
+ for(let x=0;x<cols;x++){
+ let r=0,b=0,v=0,alpha=0
+ for(let dy=0;dy<6;dy++)for(let dx=0;dx<6;dx++){
+ const i=4*((6*y+dy)*source.width+6*x+dx),k=data[i+3]/255
+ alpha+=k;r+=data[i]*k;v+=data[i+1]*k;b+=data[i+2]*k
+ }
+ if(alpha<2){frame+=' ';continue}
+ r/=alpha;v/=alpha;b/=alpha
+ const value=(r+2*v+b)/1020
+ const nx=x/cols,ny=y/rows
+ const key=Math.max(0,1-Math.hypot((nx-.35-.09*Math.sin(a))*2.55,(ny-.33)*1.7))
+ const light=.65+.42*key+.13*Math.cos(nx*14+ny*6+a)
+ const density=(ai?Math.pow(value, .88)*light:1-value)*alpha/36
+ const ch=ramp[Math.min(ramp.length-1,Math.round(density*ramp.length))]
+ frame+=ch
+ ctx.fillStyle=mono?'#191919':'rgb('+[r,v,b].map(x=>Math.round(x*(mode===2?1:.85))).join(',')+')'
+ if(ai){
+ const v=min(1,density)
+ ctx.fillStyle='rgb('+[122+133*v,105+134*v,91+117*v].join(',')+')'
+ }
+ ctx.fillText(ch,x*dxCell,y*dyCell+dyCell*.9)
+ }
+ frame+='\n'
+ }
+}
+function animate(now){
+ if(playing&&portrait&&now-last>=45){time=(time+min(80,now-last)/1000)%8;renderAt(time);last=now}
+ requestAnimationFrame(animate)
+}
+function card(size,social=false,src=cv){
+ const out=document.createElement('canvas');out.width=size;out.height=size*1.25
+ const c=out.getContext('2d');c.scale(size/640,size/640)
+ if(social||mode===2){c.fillStyle=mode===2?'#10121a':mono?'white':'#fff9ee';c.fillRect(0,0,640,800)}
+ c.drawImage(src,40,12,560,560);c.textAlign='center';c.fillStyle=ink;c.font='bold 31px system-ui'
+ c.fillText(portrait.title,320,606,590);c.font='22px system-ui'
+ portrait.lines.forEach((line,i)=>c.fillText(line,320,663+36*i,590))
+ return out
+}
+function display(){
+ mode=['color','mono','ai'].indexOf(portrait.mode);mono=mode===1;ink=mode===2?'#ffe9cc':mono?'#191919':'#251e39'
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)))
+ document.body.className=portrait.mode
+ document.querySelector('h1').textContent=portrait.title
+ document.querySelector('p').innerText=portrait.lines.join('\n')
+ document.querySelector('main').hidden=false;renderAt(time)
+}
+function receive(data){
+
+ note.textContent=''
+ if(!data||!Array.isArray(data.layers)||!data.layers.length){note.textContent=labels[4];return}
+ portrait={...data}
+ source.width=data.mode==='ai'?864:672
+ source.height=data.mode==='ai'?648:504
+ const bounds={}
+ layers=data.layers.map(l=>{
+ const path=new Path2D(l.d)
+ if(l.motion==='eyes'||l.motion==='mouth'){
+ g.clearRect(0,0,source.width,source.height);g.lineWidth=l.stroke||1
+ if(l.stroke)g.stroke(path);else g.fill(path)
+ const p=g.getImageData(0,0,300,300).data
+ const box=bounds[l.motion]??=[300,300,0,0]
+ for(let i=3;i<p.length;i+=4)if(p[i]){
+ const x=(i>>2)%300,y=Math.floor((i>>2)/300)
+ box[0]=min(x,box[0]);box[1]=min(y,box[1]);box[2]=Math.max(x,box[2]);box[3]=Math.max(y,box[3])
+ }
+ }
+ return {...l,path}
+ })
+ for(const layer of layers){const box=bounds[layer.motion];if(box){layer.x=(box[0]+box[2])/2;layer.y=(box[1]+box[3])/2}}
+ note.textContent='';display()
+}
+
+const drawings={"human": {"title": "\ub9d0\ubcf4\ub2e4 \ube60\ub978 \uc190", "lines": ["\ud655\uc778\ud558\uace0, \ub9cc\ub4e4\uace0, \ub05d.", "\ubb38\uc7a5\uc740 \uc9e7\uac8c \ub04a\uc5b4 \ub9d0\ud558\uc9c0\ub9cc", "\uacb0\uacfc\ubb3c\uc740 \uae38\uac8c \ub0a8\uae30\ub294 \uc0ac\ub78c."], "tilt": 3, "tempo": 3, "layers": [{"d": "M58 290 C68 236 104 216 150 212 C196 216 232 236 242 290 Z", "color": "#2f4a7a", "motion": "body", "stroke": 0}, {"d": "M128 214 L150 260 L172 214 Z", "color": "#f7f0e1", "motion": "body", "stroke": 0}, {"d": "M132 188 L132 222 Q150 232 168 222 L168 188 Z", "color": "#e0b48e", "motion": "body", "stroke": 0}, {"d": "M124 214 L150 258 L176 214", "color": "#1d2440", "motion": "body", "stroke": 5}, {"d": "M58 290 C68 236 104 216 150 212 C196 216 232 236 242 290", "color": "#1d2440", "motion": "body", "stroke": 5}, {"d": "M188 248 L214 248 L214 270 L188 270 Z", "color": "#c2453a", "motion": "body", "stroke": 4}, {"d": "M194 254 L200 259 L194 264 M203 265 L209 265", "color": "#c2453a", "motion": "body", "stroke": 4}, {"d": "M100 114 C86 108 86 142 102 144", "color": "#3a2230", "motion": "head", "stroke": 5}, {"d": "M200 114 C214 108 214 142 198 144", "color": "#3a2230", "motion": "head", "stroke": 5}, {"d": "M98 110 C98 60 202 60 202 110 C204 160 180 198 150 200 C120 198 96 160 98 110 Z", "color": "#f0c9a2", "motion": "head", "stroke": 0}, {"d": "M98 110 C98 60 202 60 202 110 C204 160 180 198 150 200 C120 198 96 160 98 110 Z", "color": "#3a2230", "motion": "head", "stroke": 5}, {"d": "M92 114 C84 60 115 38 152 40 C195 40 220 68 208 114 C200 94 190 82 172 76 C160 88 130 90 110 80 C102 90 98 100 92 114 Z", "color": "#2a1f3d", "motion": "hair", "stroke": 0}, {"d": "M150 44 C158 30 172 26 182 34", "color": "#2a1f3d", "motion": "hair", "stroke": 7}, {"d": "M122 50 C112 40 100 40 92 50", "color": "#2a1f3d", "motion": "hair", "stroke": 6}, {"d": "M128 60 C145 52 166 54 182 64", "color": "#7a68a0", "motion": "hair", "stroke": 4}, {"d": "M110 150 C110 143 126 143 126 150 C126 156 110 156 110 150 Z", "color": "#ec9c8a", "motion": "head", "stroke": 0}, {"d": "M174 150 C174 143 190 143 190 150 C190 156 174 156 174 150 Z", "color": "#ec9c8a", "motion": "head", "stroke": 0}, {"d": "M151 124 L144 150 Q150 156 158 151", "color": "#8a4a3a", "motion": "head", "stroke": 4}, {"d": "M119 119 C119 112 131 112 131 119 C131 126 119 126 119 119 Z", "color": "#1d2440", "motion": "eyes", "stroke": 0}, {"d": "M169 119 C169 112 181 112 181 119 C181 126 169 126 169 119 Z", "color": "#1d2440", "motion": "eyes", "stroke": 0}, {"d": "M113 116 Q125 108 137 116", "color": "#1d2440", "motion": "eyes", "stroke": 4}, {"d": "M163 116 Q175 108 187 116", "color": "#1d2440", "motion": "eyes", "stroke": 4}, {"d": "M106 118 C106 102 142 102 142 118 C142 136 106 136 106 118 Z", "color": "#1d2440", "motion": "head", "stroke": 5}, {"d": "M158 118 C158 102 194 102 194 118 C194 136 158 136 158 118 Z", "color": "#1d2440", "motion": "head", "stroke": 5}, {"d": "M142 116 Q150 110 158 116 M106 116 L96 110 M194 116 L204 110", "color": "#1d2440", "motion": "head", "stroke": 4}, {"d": "M110 96 Q124 86 140 94", "color": "#2a1f3d", "motion": "head", "stroke": 6}, {"d": "M160 92 Q176 84 190 94", "color": "#2a1f3d", "motion": "head", "stroke": 6}, {"d": "M132 168 Q150 184 170 165", "color": "#272135", "motion": "mouth", "stroke": 6}, {"d": "M140 178 Q151 186 162 177", "color": "#b9564a", "motion": "mouth", "stroke": 4}], "mode": "color"}, "ai": {"title": "\ub0b4\uac00 AI\ub77c\uba74?", "lines": ["\ub0b4\uac00 AI\ub77c\uba74, \uae34 \uc124\uba85\uc740 \uac74\ub108\ub6f8 \uac70\uc57c.", "\uc138 \ub2e8\uc5b4\uc9dc\ub9ac \uc9c0\uc2dc\uc5d0\ub3c4 \ubc14\ub85c \uc6c0\uc9c1\uc774\uac70\ub4e0.", "\ub300\uc2e0 \uacb0\uacfc\ubb3c\uc740 \uae38\uace0, \uc544\uc8fc \uaf3c\uaf3c\ud558\uac8c."], "tilt": -4, "tempo": 2, "layers": [{"d": "M22 288 C34 236 88 214 150 210 C212 214 266 236 278 288 Z", "color": "#3a2f4a", "motion": "body", "stroke": 0}, {"d": "M40 288 C52 248 92 228 130 224 L120 288 Z", "color": "#5a4a6e", "motion": "body", "stroke": 0}, {"d": "M128 214 L156 262 L182 212 Z", "color": "#e8dcc4", "motion": "body", "stroke": 0}, {"d": "M126 214 L156 262 L184 212", "color": "#1a1420", "motion": "body", "stroke": 3}, {"d": "M126 176 L124 220 Q152 232 180 218 L178 176 Z", "color": "#b48a68", "motion": "body", "stroke": 0}, {"d": "M150 198 Q166 206 180 196 L180 220 Q162 228 150 224 Z", "color": "#725440", "motion": "body", "stroke": 0}, {"d": "M204 252 L212 258 L204 264 M216 266 L228 266", "color": "#fff0d4", "motion": "body", "stroke": 3}, {"d": "M66 126 C58 60 110 28 158 30 C210 32 246 66 236 128 L222 142 L80 142 Z", "color": "#1c1626", "motion": "hair", "stroke": 0}, {"d": "M74 114 C58 108 56 148 78 152 Z", "color": "#a87c5c", "motion": "head", "stroke": 0}, {"d": "M70 106 C70 54 228 52 232 104 C236 152 208 198 158 206 C110 204 72 162 70 106 Z", "color": "#cda581", "motion": "head", "stroke": 0}, {"d": "M208 80 C230 96 238 130 224 162 C214 182 196 198 176 204 C198 180 212 150 208 80 Z", "color": "#725440", "motion": "head", "stroke": 0}, {"d": "M98 78 C120 62 172 62 194 80 C170 74 124 74 98 88 Z", "color": "#fff0d4", "motion": "head", "stroke": 0}, {"d": "M86 136 C94 124 118 128 124 144 C110 150 92 150 86 136 Z", "color": "#fff0d4", "motion": "head", "stroke": 0}, {"d": "M168 142 C176 132 192 134 196 144 C186 150 174 150 168 142 Z", "color": "#e9c9a2", "motion": "head", "stroke": 0}, {"d": "M82 150 C92 172 110 188 132 196 C112 190 90 178 82 150 Z", "color": "#9c7454", "motion": "head", "stroke": 0}, {"d": "M146 112 L141 148 L150 151 L153 114 Z", "color": "#fff0d4", "motion": "head", "stroke": 0}, {"d": "M156 116 L164 150 Q158 157 148 155 L156 150 Z", "color": "#725440", "motion": "head", "stroke": 0}, {"d": "M137 157 Q143 161 148 157 M157 157 Q161 160 166 155", "color": "#3a2418", "motion": "head", "stroke": 3}, {"d": "M140 192 Q158 186 174 193 Q158 200 140 192 Z", "color": "#fff0d4", "motion": "head", "stroke": 0}, {"d": "M114 198 Q150 214 192 196", "color": "#3a2418", "motion": "head", "stroke": 3}, {"d": "M122 162 Q124 172 130 178", "color": "#8a5e44", "motion": "head", "stroke": 3}, {"d": "M94 122 Q114 106 134 120 Q114 134 94 122 Z", "color": "#f3dfc0", "motion": "eyes", "stroke": 0}, {"d": "M164 120 Q182 106 200 118 Q182 132 164 120 Z", "color": "#f3dfc0", "motion": "eyes", "stroke": 0}, {"d": "M107 120 C107 112 121 112 121 120 C121 128 107 128 107 120 Z", "color": "#2a1a14", "motion": "eyes", "stroke": 0}, {"d": "M175 119 C175 112 189 112 189 119 C189 126 175 126 175 119 Z", "color": "#2a1a14", "motion": "eyes", "stroke": 0}, {"d": "M111 115 L116 115 L116 119 L111 119 Z", "color": "#fff8e8", "motion": "eyes", "stroke": 0}, {"d": "M179 114 L184 114 L184 118 L179 118 Z", "color": "#fff8e8", "motion": "eyes", "stroke": 0}, {"d": "M92 121 Q114 103 136 118", "color": "#1a1210", "motion": "eyes", "stroke": 4}, {"d": "M162 119 Q182 103 202 116", "color": "#1a1210", "motion": "eyes", "stroke": 4}, {"d": "M86 120 C86 100 140 98 140 120 C140 140 86 142 86 120 Z", "color": "#2a1e18", "motion": "head", "stroke": 3}, {"d": "M160 118 C160 100 208 98 208 118 C208 136 160 138 160 118 Z", "color": "#2a1e18", "motion": "head", "stroke": 3}, {"d": "M140 116 Q150 109 160 116 M86 118 L70 112", "color": "#2a1e18", "motion": "head", "stroke": 3}, {"d": "M92 98 Q114 86 136 96", "color": "#1c1626", "motion": "head", "stroke": 4}, {"d": "M164 92 Q184 80 204 92", "color": "#1c1626", "motion": "head", "stroke": 4}, {"d": "M134 172 Q155 166 178 170 Q156 178 134 172 Z", "color": "#9c5248", "motion": "mouth", "stroke": 0}, {"d": "M136 175 Q156 190 176 173 Q156 182 136 175 Z", "color": "#b26a5a", "motion": "mouth", "stroke": 0}, {"d": "M130 171 Q155 182 182 168", "color": "#3a1c22", "motion": "mouth", "stroke": 3}, {"d": "M66 122 C60 60 112 30 160 32 C212 34 244 70 232 122 C224 96 212 82 194 76 C178 90 140 92 112 80 C96 90 84 102 66 122 Z", "color": "#1c1626", "motion": "hair", "stroke": 0}, {"d": "M120 70 C140 58 172 60 190 74 C168 68 140 70 120 80 Z", "color": "#4a3c60", "motion": "hair", "stroke": 0}, {"d": "M108 58 C134 44 170 44 198 60", "color": "#6b5a8c", "motion": "hair", "stroke": 3}, {"d": "M150 36 C160 24 176 22 186 32", "color": "#1c1626", "motion": "hair", "stroke": 5}], "mode": "ai"}}
+buttons.forEach((button,i)=>{
+button.textContent=msg(i)
+button.onclick=()=>receive({...drawings[i===2?'ai':'human'],mode:button.dataset.mode})
+})
+receive(location.hash==='#ai'?drawings.ai:drawings.human)
+requestAnimationFrame(animate)</script></html>
