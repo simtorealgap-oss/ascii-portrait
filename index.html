@@ -88,6 +88,14 @@ dialog::backdrop{background:rgba(10,11,16,.74);backdrop-filter:blur(4px)}
 .close{position:absolute;top:14px;right:14px;background:var(--ink);color:#fff;border:0;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer;z-index:2}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cx{max-width:440px;padding:36px 32px 28px;text-align:center}
+.cx .ok{width:56px;height:56px;border-radius:50%;background:#2e7a4f;color:#fff;font-size:28px;line-height:56px;margin:0 auto 14px}
+.cx h3{margin:0 0 8px;font-size:22px}
+.cx p{margin:0 0 6px;color:var(--muted);font-size:15px}
+.cx .kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font:700 13px ui-monospace,Menlo,monospace;background:#fff;color:var(--ink)}
+.cx .row{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.cx .row a{width:100%}
+.cx small{display:block;margin-top:14px;color:var(--muted);font-size:13px}
 @media (max-width:960px){.hero{grid-template-columns:1fr;padding:56px 28px}.stack{max-width:320px}.steps{grid-template-columns:repeat(2,1fr)}.try{grid-template-columns:1fr;padding:36px 26px}.grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.wrap{padding:0 18px}.hero{padding:48px 18px}.grid{grid-template-columns:repeat(2,1fr);gap:12px}.steps{grid-template-columns:1fr}.lb{grid-template-columns:1fr}.lb .info{padding:24px}.navr a{display:none}section{padding:64px 0}}
 </style>
@@ -171,6 +179,16 @@ dialog::backdrop{background:rgba(10,11,16,.74);backdrop-filter:blur(4px)}
 </div>
 </div>
 </dialog>
+<dialog id="cx" class="cx">
+<div class="ok">✓</div>
+<h3 data-t="cxTitle"></h3>
+<p data-t="cxBody" data-html></p>
+<div class="row">
+<a class="btn codex" id="cxApp" href="codex://threads/new"><span data-t="cxApp"></span></a>
+<a class="btn ghost" href="https://chatgpt.com/codex" target="_blank" rel="noopener"><span data-t="cxWeb"></span></a>
+</div>
+<small data-t="cxNote"></small>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -181,7 +199,7 @@ ko:{navGallery:'갤러리',navWhat:'소개',navTry:'해 보기',
  h1:'AI가 나를 분석하고<br><em>초상화를 그려 줘요</em>',
  lead:'AI가 대화 속 말투, 관심사, 습관을 읽고 나를 해석해요. 그 결과를 눈을 깜빡이며 움직이는 ASCII 초상화로 그려 드려요.',
  runClaude:'Claude에서 하기',runCodex:'Codex에서 하기',
- hint:'버튼을 누르면 해당 서비스가 열리고 요청 문장이 입력돼요. Codex는 문장이 복사되니 붙여 넣으세요.',
+ hint:'Claude는 요청 문장이 입력된 채로 열려요. Codex는 문장을 복사한 뒤 앱을 열어 드려요.',
  galTitle:'이렇게 그려져요',galSub:'모두 가상의 인물이에요. 클릭하면 크게 볼 수 있어요.',
  modeColor:'컬러',modeAi:'내가 AI라면?',
  whatTitle:'이게 뭔가요?',whatSub:'Claude Code와 Codex에서 쓰는 <b>스킬</b>이에요. 설치하고 한마디만 하면 AI가 직접 그려요.',
@@ -191,7 +209,7 @@ ko:{navGallery:'갤러리',navWhat:'소개',navTry:'해 보기',
  s4t:'내가 AI라면?',s4p:'같은 얼굴을 영화 포스터처럼 다시 그리고, 내 습관을 비튼 세 줄 농담을 붙여요.',
  tryTitle:'직접 해 보기',trySub:'웹에서 바로 하거나, 터미널에서 스킬을 설치해 쓸 수 있어요. 결과는 HTML 파일로 나오고 GIF로 저장할 수 있어요.',
  tabPrompt:'요청 문장',copy:'복사',copied:'복사했어요.',
- codexToast:'요청 문장을 복사했어요. Codex 입력창에 붙여 넣으세요.',
+ cxTitle:'요청 문장을 복사했어요',cxBody:'Codex 앱이 열리면 새 대화 입력창에<br><span class="kbd">⌘ V</span> 또는 <span class="kbd">Ctrl V</span>로 붙여 넣으세요.',cxApp:'Codex 앱 열기',cxWeb:'웹에서 열기',cxNote:'앱이 없다면 웹에서 열기를 누르세요.',
  openLive:'움직이는 원본 열기',kickColor:'Color portrait',kickAi:'If I were an AI',aiTitle:'내가 AI라면?',
  foot:'대화 내용은 그림 파일 안에서만 쓰이고 어디로도 전송되지 않아요.',
  say:'대화로 내 ASCII 초상화 그려줘',
@@ -200,7 +218,7 @@ en:{navGallery:'Gallery',navWhat:'About',navTry:'Try it',
  h1:'AI reads you,<br><em>then draws your portrait</em>',
  lead:'The AI studies how you talk, what you care about and the habits that show up in your chats. Then it draws you as an animated ASCII portrait that blinks and breathes.',
  runClaude:'Try in Claude',runCodex:'Try in Codex',
- hint:'Each button opens the service with the request filled in. For Codex, the request is copied, so just paste it.',
+ hint:'Claude opens with the request already filled in. For Codex, the request is copied and the app opens for you.',
  galTitle:'What you get',galSub:'Everyone here is fictional. Click a portrait to see it larger.',
  modeColor:'Color',modeAi:'If I were an AI',
  whatTitle:'What is this?',whatSub:'A <b>skill</b> for Claude Code and Codex. Install it, ask once, and the AI draws you itself.',
@@ -210,7 +228,7 @@ en:{navGallery:'Gallery',navWhat:'About',navTry:'Try it',
  s4t:'If I were an AI',s4p:'The same face is redrawn like a film still, with a three-line joke about one of your habits.',
  tryTitle:'Try it yourself',trySub:'Use it right in the browser, or install the skill from your terminal. You get an HTML file you can save as a GIF.',
  tabPrompt:'Prompt',copy:'Copy',copied:'Copied.',
- codexToast:'Request copied. Paste it into Codex.',
+ cxTitle:'Request copied',cxBody:'When the Codex app opens, paste it into a new thread with<br><span class="kbd">⌘ V</span> or <span class="kbd">Ctrl V</span>.',cxApp:'Open the Codex app',cxWeb:'Open on the web',cxNote:"Don't have the app? Use Open on the web.",
  openLive:'Open the live version',kickColor:'Color portrait',kickAi:'If I were an AI',aiTitle:'What if I were an AI?',
  foot:'Your conversation is only used inside the portrait file and is never sent anywhere.',
  say:'Draw my ASCII portrait from our conversation',
@@ -263,7 +281,7 @@ async function copy(x){try{await navigator.clipboard.writeText(x);return true}ca
 $$('[data-run]').forEach(b=>b.onclick=async()=>{
  const t=T[lang];
  if(b.dataset.run==='claude') window.open('https://claude.ai/new?q='+encodeURIComponent(t.prompt),'_blank','noopener');
- else{await copy(t.prompt);toast(t.codexToast);window.open('https://chatgpt.com/codex','_blank','noopener');}
+ else{await copy(t.prompt);$('#cx').showModal();}
 });
 $$('.repo').forEach(a=>a.href=REPO);
 $$('[data-filter]').forEach(b=>b.onclick=()=>{mode=b.dataset.filter;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawGrid();});
@@ -272,6 +290,8 @@ $('.copy').onclick=async()=>{await copy($('#code').textContent);toast(T[lang].co
 $$('#lb [data-mode]').forEach(b=>b.onclick=()=>{lbMode=b.dataset.mode;render();});
 $('#prev').onclick=()=>{cur=(cur+P.length-1)%P.length;render();};
 $('#next').onclick=()=>{cur=(cur+1)%P.length;render();};
+$('#cxApp').onclick=()=>setTimeout(()=>$('#cx').close(),400);
+$('#cx').addEventListener('click',e=>{if(e.target===$('#cx'))$('#cx').close();});
 $('.close').onclick=()=>$('#lb').close();
 $('#lb').addEventListener('click',e=>{if(e.target===$('#lb'))$('#lb').close();});
 document.addEventListener('keydown',e=>{if(!$('#lb').open)return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click();});
