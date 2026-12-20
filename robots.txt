@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /src/
+
+Sitemap: https://simtorealgap-oss.github.io/ascii-portrait/sitemap.xml
