@@ -4,7 +4,7 @@
 
 A skill for Claude Code and Codex. It analyzes your conversation (how you talk, what you work on, your habits and humor) and draws you as an **animated ASCII portrait** that blinks and breathes. It also makes a second take, *"What if I were an AI?"*, with a three-line joke about one of your habits.
 
-**🌐 Homepage & gallery:** https://simtorealgap-oss.github.io/ascii-portrait/ (English / 한국어)
+**🌐 Homepage & gallery:** https://simtorealgap-oss.github.io/ascii-portrait/ — shown in Korean or English automatically, based on your browser language
 
 <p align="center">
   <img src="gallery/full/ex1-color-en.gif" width="280" alt="Color portrait example">

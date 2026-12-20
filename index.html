@@ -97,7 +97,6 @@ dialog::backdrop{background:rgba(10,11,16,.74);backdrop-filter:blur(4px)}
 <a class="logo" href="#">ASCII<span>/</span>PORTRAIT</a>
 <div class="navr">
 <a href="#gallery" data-t="navGallery"></a><a href="#what" data-t="navWhat"></a><a href="#try" data-t="navTry"></a><a class="repo" href="#">GitHub</a>
-<div class="lang" role="group" aria-label="Language"><button data-lang="ko">KO</button><button data-lang="en">EN</button></div>
 </div>
 </div></div>
 
@@ -228,7 +227,7 @@ const P=[
  {id:'p8',ko:['뜨개질하는 해커',['한 손엔 뜨개바늘,','한 손엔 키보드.','둘 다 코 하나 빠지면 처음부터예요.'],['내가 AI라면 코드를 뜨개질하듯 짤 거야.','한 줄 한 줄 꼼꼼하게,','틀리면 조용히 풀고 처음부터 다시.']],en:['The Knitting Hacker',['Knitting needles in one hand,','a keyboard in the other.','Drop one stitch in either, start over.'],["If I were an AI, I'd write code like I knit:",'line by line, with care,',"and quietly unravel it when it's wrong."]]},
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-let lang=localStorage.getItem('lang')||((navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en');
+const lang=/^ko/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')?'ko':'en';
 let mode='color',cur=0,lbMode='color',tab='cc';
 const sfx=()=>lang==='en'?'-en':'';
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -239,7 +238,6 @@ function cmds(){const t=T[lang];return{
 function applyLang(){
  const t=T[lang]; document.documentElement.lang=lang;
  $$('[data-t]').forEach(el=>{const v=t[el.dataset.t]; if(el.hasAttribute('data-html')) el.innerHTML=v; else el.textContent=v;});
- $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
  $('#heroA').src=`gallery/full/ex1-color${sfx()}.gif`; $('#heroB').src=`gallery/full/p4-ai${sfx()}.gif`;
  drawGrid(); showTab(tab); if($('#lb').open) render();
 }
@@ -268,7 +266,6 @@ $$('[data-run]').forEach(b=>b.onclick=async()=>{
  else{await copy(t.prompt);toast(t.codexToast);window.open('https://chatgpt.com/codex','_blank','noopener');}
 });
 $$('.repo').forEach(a=>a.href=REPO);
-$$('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem('lang',lang);applyLang();});
 $$('[data-filter]').forEach(b=>b.onclick=()=>{mode=b.dataset.filter;$$('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawGrid();});
 $$('.tab').forEach(x=>x.onclick=()=>showTab(x.dataset.tab));
 $('.copy').onclick=async()=>{await copy($('#code').textContent);toast(T[lang].copied);};
